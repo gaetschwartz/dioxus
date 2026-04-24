@@ -842,7 +842,7 @@ impl Output {
             );
         }
 
-        let cmds = [
+        let mut cmds = vec![
             "",
             "r: rebuild the app",
             "o: open the app",
@@ -853,9 +853,13 @@ impl Output {
             "d: attach debugger",
             "/: toggle more commands",
         ];
-        let layout: [_; 9] = Layout::vertical(cmds.iter().map(|_| Constraint::Length(1)))
+        if cfg!(unix) {
+            cmds.push("SIGUSR1: rebuild");
+            cmds.push("SIGUSR2: toggle rebuilds");
+        }
+        let layout = Layout::vertical(cmds.iter().map(|_| Constraint::Length(1)))
             .horizontal_margin(1)
-            .areas(col2);
+            .split(col2);
         for (idx, cmd) in cmds.iter().enumerate() {
             if cmd.is_empty() {
                 continue;

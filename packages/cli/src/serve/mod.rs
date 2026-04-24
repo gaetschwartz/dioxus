@@ -10,6 +10,7 @@ mod proxy;
 mod proxy_ws;
 mod runner;
 mod server;
+mod signals;
 mod update;
 
 use anyhow::bail;
@@ -17,6 +18,7 @@ use dioxus_dx_wire_format::BuildStage;
 pub(crate) use output::*;
 pub(crate) use runner::*;
 pub(crate) use server::*;
+use signals::SignalListener;
 pub(crate) use update::*;
 
 /// For *all* builds, the CLI spins up a dedicated webserver, file watcher, and build infrastructure to serve the project.
@@ -45,6 +47,7 @@ pub(crate) async fn serve_all(args: ServeArgs, tracer: &TraceController) -> Resu
     let mut builder = AppServer::new(args).await?;
     let mut devserver = WebServer::start(&builder)?;
     let mut screen = Output::start(builder.interactive).await?;
+    let mut signals = SignalListener::new()?;
 
     // This is our default splash screen. We might want to make this a fancier splash screen in the future
     // Also, these commands might not be the most important, but it's all we've got enabled right now
@@ -79,6 +82,7 @@ pub(crate) async fn serve_all(args: ServeArgs, tracer: &TraceController) -> Resu
             msg = devserver.wait() => msg,
             msg = screen.wait() => msg,
             msg = tracer.wait() => msg,
+            msg = signals.wait() => msg,
         };
 
         match msg {
